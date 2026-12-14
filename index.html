@@ -991,14 +991,13 @@
       try {
         const sourceDataURL=await imageDataFromFile(file);
         const {img,thumb}=await imageFromDataURL(sourceDataURL);
-        const first=layers.length===0;
-        const limitW=first?W:W*.82;
-        const limitH=first?H:H*.72;
-        const ratio=Math.min(limitW/img.naturalWidth,limitH/img.naturalHeight);
+        const ratio=Math.min(W/img.naturalWidth,H/img.naturalHeight);
         const w=Math.max(1,Math.round(img.naturalWidth*ratio)), h=Math.max(1,Math.round(img.naturalHeight*ratio));
         const x=Math.round((W-w)/2), y=Math.round((H-h)/2);
         const layer={id:nextId++,name:file.name||'Pasted image',img,thumb,sourceDataURL,x,y,w,h,opacity:1,visible:true,locked:false,aspectLocked:true,rotation:0};
-        layers.push(layer); selectedId=layer.id; commit(); update(); count++;
+        const selectedIndex=layers.findIndex(item=>item.id===selectedId);
+        const insertAt=selectedIndex<0?layers.length:selectedIndex+1;
+        layers.splice(insertAt,0,layer); selectedId=layer.id; commit(); update(); count++;
       } catch(err) { message('Could not read image: '+(file.name||'unknown file')); }
     }
     if(count) message('Added '+count+' layers');
@@ -1025,7 +1024,7 @@
     if(pointerState||(e.button!==undefined&&e.button!==0)) return;
     const p=point(e), handle=e.target.dataset.handle;
     let l=current();
-    if(!handle) { l=hit(p.x,p.y); selectedId=l?l.id:null; update(); }
+    if(!handle) { l=hit(p.x,p.y)||layers[0]||null; selectedId=l?l.id:null; update(); }
     if(!l||l.locked) return;
     const box=rotatedBounds(l);
     pointerState={id:l.id,pointerId:e.pointerId,kind:handle||'move',start:p,
